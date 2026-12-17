@@ -7,7 +7,7 @@ import Base.Broadcast: Broadcasted
 import InfiniteArrays: OneToInf, PosInfinity, InfRanges, RealInfinity, Infinity, InfStepRange, TridiagonalToeplitzLayout, InfiniteCardinal
 import BlockArrays: AbstractBlockLayout, sizes_from_blocks, BlockTridiagonal, OneToCumsum, BlockSlice, AbstractBlockedUnitRange, BlockLayout
 import InfiniteArrays.ArrayLayouts: sub_materialize, axes_print_matrix_row, MemoryLayout
-import InfiniteArrays.LazyArrays: PaddedColumns, LazyArrayStyle, paddeddata, LazyLayout
+import InfiniteArrays.LazyArrays: PaddedColumns, LazyArrayStyle, paddeddata, LazyLayout, InvColumnLayout
 
 const OneToInfCumsum = RangeCumsum{Int,OneToInf{Int}}
 
@@ -54,6 +54,10 @@ function sub_materialize(::PaddedColumns, v::AbstractVector{T}, ax::Tuple{Blocke
     dat = paddeddata(v)
     BlockedVector(Vcat(sub_materialize(dat), Zeros{T}(∞)), ax)
 end
+# columns of inverses are found by solving with a unit vector, as for unblocked axes: the view cannot be
+# kept lazy, as its entries are found from the column
+sub_materialize(lay::InvColumnLayout, v::AbstractVector, ax::Tuple{BlockedOneTo{Int,<:InfRanges}}) =
+    Base.invoke(sub_materialize, Tuple{InvColumnLayout, AbstractVector, Any}, lay, v, ax)
 
 # BlockArrays.dimlength(start, ::Infinity) = ℵ₀
 

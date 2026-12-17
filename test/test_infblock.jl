@@ -3,6 +3,7 @@ using InfiniteArrays: OneToInf, RealInfinity
 using Base: oneto
 using LazyArrays: LazyArrayStyle
 using BlockArrays: BlockTridiagonal
+using LinearAlgebra: Bidiagonal, triu
 
 const InfiniteArraysBlockArraysExt = Base.get_extension(InfiniteArrays, :InfiniteArraysBlockArraysExt)
 const BlockTriPertToeplitz = InfiniteArraysBlockArraysExt.BlockTriPertToeplitz
@@ -95,6 +96,15 @@ Base.getindex(::InfLazyMatrix, k::Int, j::Int) = k + j
             @test B[2:∞, 1:3] isa F{Float64,2,Tuple{OneToInf{Int},Base.OneTo{Int}}}
             @test B[2:∞, 1:3][1:4,:] == X[1:4,1:3]
         end
+    end
+
+    @testset "columns of inverses with infinite blocked axes" begin
+        ax = BlockedOneTo(oneto(∞))
+        A = BlockedMatrix(Bidiagonal(Fill(1.0,∞), Fill(-1.0,∞), :U), (ax, ax))
+        Ai = ApplyArray(inv, A)
+        @test axes(view(Ai, :, 1)) == (ax,)
+        @test Ai[1:10,1:10] == triu(ones(10,10))
+        @test Ai[3,4] == 1
     end
 
 
